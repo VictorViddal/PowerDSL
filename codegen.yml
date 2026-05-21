@@ -1,0 +1,23 @@
+tick:
+  c:
+    enter: '/* DVFS enter */ policy_pm_init(); metrics_init();'
+    exit:  '/* DVFS exit */ policy_tick();'
+
+events:
+  tx_burst:
+    c:
+      before:
+        - '/* DVFS event: tx_burst */ policy_signal_radio_burst();'
+        - 'policy_lock_perf_for(2000);'
+  compute_burst:
+    c:
+      before:
+        - '/* DVFS event: compute_burst */ policy_lock_perf_for(1500);'
+
+patterns:
+  tx_calls: ['send', 'transmit', 'publish', 'write', 'http_post', 'mqtt_', 'esp_http_client_perform']
+  compute_calls: ['fft', 'dsp_', 'inference', 'neural', 'matmul']
+
+runtime:
+  c:
+    includes: ['"policy_runtime.h"', '"metrics.h"']
