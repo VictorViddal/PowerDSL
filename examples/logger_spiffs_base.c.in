@@ -1,0 +1,41 @@
+#include <stdio.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "freertos/timers.h"
+#include "freertos/semphr.h"
+
+static SemaphoreHandle_t fs_mutex;
+
+static void log_local(const char* line){
+    // @dvfs:critical begin
+    // escreve em flash (simulado)
+    for (volatile int i=0;i<50000;++i) {}
+    // @dvfs:critical end
+    (void)line;
+}
+static void push_logs(void){
+    // @dvfs:event tx_burst
+    // envia buffer acumulado
+}
+
+// @dvfs:tick
+static void logger_task(void* arg){
+    while (true){
+        log_local("x=1");
+        vTaskDelay(pdMS_TO_TICKS(200));
+    }
+}
+
+// @dvfs:tick
+static void net_task(void* arg){
+    while (true){
+        vTaskDelay(pdMS_TO_TICKS(5000));
+        push_logs();
+    }
+}
+
+void app_main(void){
+    fs_mutex = xSemaphoreCreateMutex();
+    xTaskCreate(logger_task, "logger", 4096, NULL, 5, NULL);
+    xTaskCreate(net_task, "net", 4096, NULL, 6, NULL);
+}
